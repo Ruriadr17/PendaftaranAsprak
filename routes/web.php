@@ -42,3 +42,5 @@ Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
     Route::get('/lamaran/{application}/revisi', [LamaranController::class, 'edit'])->name('mahasiswa.lamaran.edit');
     Route::put('/lamaran/{application}', [LamaranController::class, 'update'])->name('mahasiswa.lamaran.update');
 });
+
+require __DIR__.'/sertifikat.php';

@@ -32,6 +32,12 @@
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('mahasiswa.status') ? 'active' : '' }}" href="{{ route('mahasiswa.status') }}">Status</a>
                 </li>
+                {{-- Fitur 4: menu Sertifikat, muncul hanya kalau sudah ada sertifikat --}}
+                @if (auth()->user()->applications()->where('status', 'sertifikat')->exists())
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('sertifikat.*') ? 'active' : '' }}" href="{{ route('sertifikat.index') }}">Sertifikat</a>
+                    </li>
+                @endif
             @endif
             <li class="nav-item">
                 <form method="POST" action="{{ route('logout') }}">@csrf
@@ -46,6 +52,10 @@
 <main class="container pb-5">
     @if (session('ok'))
         <div class="alert alert-success">{{ session('ok') }}</div>
+    @endif
+    {{-- Fitur 4: pesan gagal (misalnya "Tandai selesai" belum memenuhi syarat) --}}
+    @if (session('error'))
+        <div class="alert alert-danger">{{ session('error') }}</div>
     @endif
     @yield('content')
 </main>
