@@ -11,8 +11,8 @@
       <a href="{{ route('staf.lowongan.index') }}" class="btn btn-primary">Kelola lowongan</a>
     @elseif ($user->role === 'mahasiswa')
       <a href="{{ route('mahasiswa.lowongan') }}" class="btn btn-primary">Lihat lowongan</a>
-    @else
-      <p class="mb-0 text-muted">Halaman seleksi akan tersedia di Fitur 1.</p>
+    @elseif ($user->role === 'dosen')
+      <a href="{{ route('dosen.seleksi.index') }}" class="btn btn-primary">Seleksi asprak</a>
     @endif
   </div>
 </div>
