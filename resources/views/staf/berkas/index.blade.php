@@ -16,7 +16,8 @@
     <label class="form-label">Status</label>
     <select name="status" class="form-select" onchange="this.form.submit()">
       <option value="">Semua</option>
-      @foreach (['diajukan' => 'Diajukan', 'revisi' => 'Revisi', 'diteruskan' => 'Diteruskan', 'diterima' => 'Diterima', 'ditolak' => 'Ditolak'] as $v => $label)
+      {{-- Fitur 4: tambah opsi 'sertifikat' --}}
+      @foreach (['diajukan' => 'Diajukan', 'revisi' => 'Revisi', 'diteruskan' => 'Diteruskan', 'diterima' => 'Diterima', 'ditolak' => 'Ditolak', 'sertifikat' => 'Sertifikat'] as $v => $label)
         <option value="{{ $v }}" @selected(request('status') === $v)>{{ $label }}</option>
       @endforeach
     </select>
@@ -82,6 +83,11 @@
             <span class="text-muted">Menunggu perbaikan</span>
           @elseif ($a->status === 'diteruskan')
             <span class="text-muted">Di dosen</span>
+          @elseif ($a->status === 'sertifikat')
+            {{-- Fitur 4: staf bisa membuka sertifikat yang sudah terbit --}}
+            <a href="{{ route('sertifikat.lihat', $a) }}" target="_blank" rel="noopener"
+               class="btn btn-outline-primary btn-sm">Lihat sertifikat</a>
+            <span class="small text-muted ms-1">{{ $a->nomor_sertifikat }}</span>
           @else
             <span class="text-muted">-</span>
           @endif
@@ -94,3 +100,4 @@
   </table>
 </div></div>
 @endsection
+
