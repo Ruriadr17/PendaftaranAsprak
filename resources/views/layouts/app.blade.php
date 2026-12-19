@@ -32,6 +32,10 @@
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('mahasiswa.status') ? 'active' : '' }}" href="{{ route('mahasiswa.status') }}">Status</a>
                 </li>
+                @elseif (auth()->user()->role === 'dosen')
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('dosen.seleksi.*') ? 'active' : '' }}" href="{{ route('dosen.seleksi.index') }}">Seleksi</a>
+                </li>
             @endif
             <li class="nav-item">
                 <form method="POST" action="{{ route('logout') }}">@csrf
