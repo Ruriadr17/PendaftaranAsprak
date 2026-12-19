@@ -25,6 +25,10 @@
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('staf.berkas.*') ? 'active' : '' }}" href="{{ route('staf.berkas.index') }}">Berkas</a>
                 </li>
+            @elseif (auth()->user()->role === 'dosen')
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('dosen.seleksi.*') ? 'active' : '' }}" href="{{ route('dosen.seleksi.index') }}">Seleksi</a>
+                </li>
             @elseif (auth()->user()->role === 'mahasiswa')
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('mahasiswa.lowongan') ? 'active' : '' }}" href="{{ route('mahasiswa.lowongan') }}">Lowongan</a>

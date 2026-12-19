@@ -6,6 +6,7 @@ use App\Http\Controllers\Staf\LowonganController as StafLowongan;
 use App\Http\Controllers\Mahasiswa\LamaranController;
 use App\Http\Controllers\Mahasiswa\StatusController;
 use App\Http\Controllers\Staf\BerkasController;
+use App\Http\Controllers\Dosen\SeleksiController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('login'));
@@ -41,6 +42,15 @@ Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
     Route::get('/status', [StatusController::class, 'index'])->name('mahasiswa.status');
     Route::get('/lamaran/{application}/revisi', [LamaranController::class, 'edit'])->name('mahasiswa.lamaran.edit');
     Route::put('/lamaran/{application}', [LamaranController::class, 'update'])->name('mahasiswa.lamaran.update');
+});
+
+Route::middleware(['auth', 'role:dosen'])->prefix('dosen')->name('dosen.')->group(function () {
+    Route::get('seleksi', [SeleksiController::class, 'index'])->name('seleksi.index');
+    Route::get('seleksi/{lowongan}', [SeleksiController::class, 'show'])->name('seleksi.show');
+    Route::patch('seleksi/{lowongan}/link', [SeleksiController::class, 'simpanLink'])->name('seleksi.link');
+    Route::patch('lamaran/{application}/nilai', [SeleksiController::class, 'nilai'])->name('seleksi.nilai');
+    Route::patch('lamaran/{application}/keputusan', [SeleksiController::class, 'keputusan'])->name('seleksi.keputusan');
+    Route::get('dokumen/{document}', [SeleksiController::class, 'dokumen'])->name('seleksi.dokumen');
 });
 
 require __DIR__.'/sertifikat.php';
