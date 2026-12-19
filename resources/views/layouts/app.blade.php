@@ -3,36 +3,50 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'PinTAR')</title>
+    <title>Asprak Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/sass/app.scss', 'resources/js/app.js'])
 </head>
 <body>
-@php
-    // Peran ditentukan dari URL: /mahasiswa/... atau /admin/...
-    $role = request()->segment(1) === 'admin' ? 'admin' : 'mahasiswa';
-    $menu = $role === 'admin'
-        ? ['beranda' => 'Beranda', 'ketersediaan' => 'Ketersediaan', 'persetujuan' => 'Persetujuan']
-        : ['beranda' => 'Beranda', 'ketersediaan' => 'Ketersediaan', 'ajukan' => 'Ajukan'];
-@endphp
-
-<nav class="navbar navbar-expand navbar-pintar py-2">
-    <div class="container" style="max-width:960px">
-        <a class="navbar-brand text-white fw-bold fs-6" href="{{ route($role . '.beranda') }}">PinTAR</a>
-        <ul class="navbar-nav ms-auto gap-1 align-items-center">
-            @foreach ($menu as $key => $label)
-                <li class="nav-item">
-                    <a class="nav-link px-3 py-1 {{ request()->routeIs($role . '.' . $key) ? 'active' : '' }}"
-                       href="{{ route($role . '.' . $key) }}">{{ $label }}</a>
-                </li>
-            @endforeach
+@auth
+<nav class="navbar navbar-expand navbar-dark navbar-asprak mb-4">
+    <div class="container">
+        <span class="navbar-brand fw-bold">Asprak Lab · {{ auth()->user()->roleLabel() }}</span>
+        <ul class="navbar-nav ms-auto align-items-center gap-2">
             <li class="nav-item">
-                <a class="nav-link px-3 py-1" href="{{ route('login') }}">Keluar</a>
+                <a class="nav-link {{ request()->routeIs('beranda') ? 'active' : '' }}" href="{{ route('beranda') }}">Beranda</a>
+            </li>
+            @if (auth()->user()->role === 'admin_lab')
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('staf.lowongan.*') ? 'active' : '' }}" href="{{ route('staf.lowongan.index') }}">Lowongan</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('staf.berkas.*') ? 'active' : '' }}" href="{{ route('staf.berkas.index') }}">Berkas</a>
+                </li>
+            @elseif (auth()->user()->role === 'mahasiswa')
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('mahasiswa.lowongan') ? 'active' : '' }}" href="{{ route('mahasiswa.lowongan') }}">Lowongan</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('mahasiswa.status') ? 'active' : '' }}" href="{{ route('mahasiswa.status') }}">Status</a>
+                </li>
+            @endif
+            <li class="nav-item">
+                <form method="POST" action="{{ route('logout') }}">@csrf
+                    <button class="nav-link btn btn-link">Keluar</button>
+                </form>
             </li>
         </ul>
     </div>
 </nav>
+@endauth
 
-<main class="container py-4" style="max-width:960px">
+<main class="container pb-5">
+    @if (session('ok'))
+        <div class="alert alert-success">{{ session('ok') }}</div>
+    @endif
     @yield('content')
 </main>
 </body>
