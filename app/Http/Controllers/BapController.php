@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Application;
 use App\Models\Bap;
 use App\Models\RekapHonor;
 use Carbon\Carbon;
@@ -12,8 +13,13 @@ class BapController extends Controller
 {
     public function index()
     {
-        $baps = Bap::where('user_id', Auth::id())
-            ->whereMonth('tanggal', 12)
+        $userId = Auth::id();
+        $bulan = 12;
+
+        $baps = Bap::whereHas('application', function ($query) use ($userId) {
+                $query->where('user_id', $userId);
+            })
+            ->whereMonth('tanggal', $bulan)
             ->orderBy('tanggal', 'asc')
             ->get();
 
@@ -31,12 +37,22 @@ class BapController extends Controller
             'materi' => 'required|string|max:255',
         ]);
 
+        $userId = Auth::id();
+
+        $application = Application::where('user_id', $userId)
+            ->latest('id')
+            ->first();
+
+        if (! $application) {
+            return back()->withErrors(['tanggal' => 'Data lamaran/asprak belum ditemukan.']);
+        }
+
         $mulai = Carbon::parse($request->jam_mulai);
         $selesai = Carbon::parse($request->jam_selesai);
         $durasi = $selesai->diffInHours($mulai);
 
         Bap::create([
-            'user_id' => Auth::id(),
+            'application_id' => $application->id,
             'tanggal' => $request->tanggal,
             'jam_mulai' => $request->jam_mulai,
             'jam_selesai' => $request->jam_selesai,
@@ -50,16 +66,25 @@ class BapController extends Controller
 
     public function ajukanRekap()
     {
-        $baps = Bap::where('user_id', Auth::id())->whereMonth('tanggal', 12)->get();
+        $userId = Auth::id();
+        $bulan = 12;
+
+        $baps = Bap::whereHas('application', function ($query) use ($userId) {
+                $query->where('user_id', $userId);
+            })
+            ->whereMonth('tanggal', $bulan)
+            ->orderBy('tanggal', 'asc')
+            ->get();
+
         $totalJam = $baps->sum('durasi_jam');
-        $belumDiperiksa = $baps->where('status', 'Menunggu lab')->count();
+        $belumDiperiksa = $baps->where('status', '!=', 'Diperiksa')->count();
 
         RekapHonor::updateOrCreate(
-            ['user_id' => Auth::id(), 'bulan' => 'Desember', 'tahun' => 2026],
+            ['user_id' => $userId, 'bulan' => 'Desember', 'tahun' => 2026],
             [
                 'total_jam' => $totalJam,
                 'total_honor' => $totalJam * 25000,
-                'status_bap' => $belumDiperiksa > 0 ? '1 BAP belum' : 'Diperiksa',
+                'status_bap' => $belumDiperiksa > 0 ? $belumDiperiksa . ' BAP belum' : 'Diperiksa',
                 'status_rekap' => 'Menunggu TTD',
             ]
         );

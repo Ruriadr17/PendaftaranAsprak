@@ -10,13 +10,13 @@ return new class extends Migration
     {
         Schema::create('baps', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('application_id')->constrained('applications')->cascadeOnDelete();
             $table->date('tanggal');
             $table->time('jam_mulai');
             $table->time('jam_selesai');
-            $table->integer('durasi_jam');
             $table->string('materi');
-            $table->enum('status', ['Menunggu lab', 'Diperiksa'])->default('Menunggu lab');
+            $table->integer('durasi_jam');
+            $table->string('status')->default('Menunggu lab');
             $table->timestamps();
         });
     }

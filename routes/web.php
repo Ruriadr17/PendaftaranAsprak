@@ -1,25 +1,47 @@
+
 <?php
 
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Mahasiswa\LowonganController as MhsLowongan;
+use App\Http\Controllers\Staf\LowonganController as StafLowongan;
+use App\Http\Controllers\Mahasiswa\LamaranController;
+use App\Http\Controllers\Mahasiswa\StatusController;
+use App\Http\Controllers\Staf\BerkasController;
+
+// Tambahan controller BAP, Rekap Dosen, dan Honor Staf
 use App\Http\Controllers\BapController;
 use App\Http\Controllers\RekapDosenController;
 use App\Http\Controllers\HonorStafController;
+
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth'])->group(function () {
-    // 1. Mahasiswa / Asprak (Fitur 8)
+Route::get('/', fn () => redirect()->route('login'));
+
+Route::middleware('guest')->group(function () {
+    Route::get('/masuk', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/masuk', [AuthController::class, 'login']);
+    Route::get('/daftar', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/daftar', [AuthController::class, 'register']);
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/keluar', [AuthController::class, 'logout'])->name('logout');
+    Route::view('/beranda', 'beranda')->name('beranda');
+
+    // Mahasiswa / Asprak - BAP
     Route::prefix('mahasiswa')->name('mahasiswa.')->group(function () {
         Route::get('/bap', [BapController::class, 'index'])->name('bap.index');
         Route::post('/bap', [BapController::class, 'store'])->name('bap.store');
         Route::post('/bap/ajukan-rekap', [BapController::class, 'ajukanRekap'])->name('bap.ajukan');
     });
 
-    // 2. Dosen (Fitur 10)
+    // Dosen - Rekap
     Route::prefix('dosen')->name('dosen.')->group(function () {
         Route::get('/rekap', [RekapDosenController::class, 'index'])->name('rekap.index');
         Route::post('/rekap/tandatangani', [RekapDosenController::class, 'tandatangani'])->name('rekap.ttd');
     });
 
-    // 3. Staf Lab (Fitur 9 & 11)
+    // Staf Lab - Honor
     Route::prefix('staf')->name('staf.')->group(function () {
         Route::get('/honor', [HonorStafController::class, 'index'])->name('honor.index');
         Route::post('/honor/tarif', [HonorStafController::class, 'simpanTarif'])->name('honor.tarif');
@@ -27,4 +49,25 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/honor/{id}/tandai-selesai', [HonorStafController::class, 'tandaiSelesai'])->name('honor.selesai');
         Route::get('/honor/{id}/pdf', [HonorStafController::class, 'cetakPdf'])->name('honor.pdf');
     });
+});
+
+Route::middleware(['auth', 'role:admin_lab'])->prefix('staf')->name('staf.')->group(function () {
+    Route::get('lowongan', [StafLowongan::class, 'index'])->name('lowongan.index');
+    Route::post('lowongan', [StafLowongan::class, 'store'])->name('lowongan.store');
+    Route::get('lowongan/{lowongan}/ubah', [StafLowongan::class, 'edit'])->name('lowongan.edit');
+    Route::put('lowongan/{lowongan}', [StafLowongan::class, 'update'])->name('lowongan.update');
+    Route::patch('lowongan/{lowongan}/tutup', [StafLowongan::class, 'tutup'])->name('lowongan.tutup');
+    Route::get('berkas', [BerkasController::class, 'index'])->name('berkas.index');
+    Route::patch('berkas/{application}/teruskan', [BerkasController::class, 'teruskan'])->name('berkas.teruskan');
+    Route::patch('berkas/{application}/revisi', [BerkasController::class, 'revisi'])->name('berkas.revisi');
+    Route::get('berkas/dokumen/{document}', [BerkasController::class, 'unduh'])->name('berkas.unduh');
+});
+
+Route::middleware(['auth', 'role:mahasiswa'])->group(function () {
+    Route::get('/lowongan', [MhsLowongan::class, 'index'])->name('mahasiswa.lowongan');
+    Route::get('/lowongan/{lowongan}/daftar', [LamaranController::class, 'create'])->name('mahasiswa.lamaran.create');
+    Route::post('/lowongan/{lowongan}/daftar', [LamaranController::class, 'store'])->name('mahasiswa.lamaran.store');
+    Route::get('/status', [StatusController::class, 'index'])->name('mahasiswa.status');
+    Route::get('/lamaran/{application}/revisi', [LamaranController::class, 'edit'])->name('mahasiswa.lamaran.edit');
+    Route::put('/lamaran/{application}', [LamaranController::class, 'update'])->name('mahasiswa.lamaran.update');
 });
