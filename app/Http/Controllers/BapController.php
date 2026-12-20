@@ -64,27 +64,34 @@ class BapController extends Controller
         return back()->with('success', 'BAP berhasil ditambahkan.');
     }
 
-    public function ajukanRekap()
+   public function ajukanRekap()
     {
         $userId = Auth::id();
-        $bulan = 12;
+        $bulanAngka = 12;
+        $tahun = 2026;
+        $bulanKode = sprintf('%04d-%02d', $tahun, $bulanAngka); // "2026-12"
+        $tarifPerJam = 25000;
 
         $baps = Bap::whereHas('application', function ($query) use ($userId) {
                 $query->where('user_id', $userId);
             })
-            ->whereMonth('tanggal', $bulan)
+            ->whereMonth('tanggal', $bulanAngka)
+            ->whereYear('tanggal', $tahun)
             ->orderBy('tanggal', 'asc')
             ->get();
 
         $totalJam = $baps->sum('durasi_jam');
-        $belumDiperiksa = $baps->where('status', '!=', 'Diperiksa')->count();
 
         RekapHonor::updateOrCreate(
-            ['user_id' => $userId, 'bulan' => 'Desember', 'tahun' => 2026],
             [
+                'user_id' => $userId,
+                'bulan' => $bulanKode,
+            ],
+            [
+                'label_bulan' => 'Des',
                 'total_jam' => $totalJam,
-                'total_honor' => $totalJam * 25000,
-                'status_bap' => $belumDiperiksa > 0 ? $belumDiperiksa . ' BAP belum' : 'Diperiksa',
+                'tarif_per_jam' => $tarifPerJam,
+                'honor' => $totalJam * $tarifPerJam,
                 'status_rekap' => 'Menunggu TTD',
             ]
         );
