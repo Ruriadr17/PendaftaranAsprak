@@ -1,24 +1,19 @@
 @extends('layouts.app')
 
-@section('navbar')
-<nav class="navbar navbar-custom px-4 py-3">
-    <div class="container-fluid">
-        <span class="navbar-brand text-white fw-bold">Asprak Lab · Mahasiswa</span>
-        <div class="d-flex align-items-center gap-2">
-            <a href="#" class="nav-link-custom">Lowongan</a>
-            <a href="#" class="nav-link-custom">Status</a>
-            <a href="{{ route('mahasiswa.bap.index') }}" class="nav-link-custom nav-link-active">BAP</a>
-            <form action="{{ route('logout') }}" method="POST" class="d-inline m-0">
-                @csrf
-                <button type="submit" class="nav-link-custom btn btn-link p-0 border-0">Keluar</button>
-            </form>
-        </div>
-    </div>
-</nav>
-@endsection
-
 @section('content')
-<h2 class="fw-bold mb-4" style="color: #0f172a;">BAP Desember</h2>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h2 class="fw-bold mb-0" style="color: #0f172a;">
+        BAP {{ $periode->translatedFormat('F Y') }}
+    </h2>
+
+    <form action="{{ route('mahasiswa.bap.index') }}" method="GET" class="d-flex align-items-center gap-2">
+        <input type="month"
+               name="bulan"
+               class="form-control w-auto"
+               value="{{ $bulanInput }}">
+        <button type="submit" class="btn btn-outline-custom">Lihat</button>
+    </form>
+</div>
 
 @if (session('success'))
     <div class="alert alert-success">{{ session('success') }}</div>
@@ -38,7 +33,11 @@
     @csrf
     <div class="col-md-3">
         <label class="form-label text-secondary small">Tanggal</label>
-        <input type="date" name="tanggal" class="form-control" value="{{ old('tanggal', '2026-12-18') }}" required>
+        <input type="date"
+               name="tanggal"
+               class="form-control"
+               value="{{ old('tanggal', $bulanInput . '-01') }}"
+               required>
     </div>
     <div class="col-md-2">
         <label class="form-label text-secondary small">Mulai</label>
@@ -94,6 +93,7 @@
     <span class="fw-medium">Total jam: <strong>{{ $totalJam }}</strong></span>
     <form action="{{ route('mahasiswa.bap.ajukan') }}" method="POST" class="m-0">
         @csrf
+        <input type="hidden" name="bulan" value="{{ $bulanInput }}">
         <button type="submit" class="btn btn-primary-custom">Ajukan rekap bulan ini</button>
     </form>
 </div>
