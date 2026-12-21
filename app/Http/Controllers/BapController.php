@@ -11,21 +11,33 @@ use Illuminate\Support\Facades\Auth;
 
 class BapController extends Controller
 {
-    public function index()
+    private function resolvePeriode(?string $bulanInput): Carbon
+    {
+        try {
+            $kode = $bulanInput ?: now()->format('Y-m');
+            return Carbon::createFromFormat('Y-m', $kode)->startOfMonth()->locale('id');
+        } catch (\Throwable) {
+            return now()->startOfMonth()->locale('id');
+        }
+    }
+
+    public function index(Request $request)
     {
         $userId = Auth::id();
-        $bulan = 12;
+        $periode = $this->resolvePeriode($request->query('bulan'));
+        $bulanInput = $periode->format('Y-m');
 
         $baps = Bap::whereHas('application', function ($query) use ($userId) {
                 $query->where('user_id', $userId);
             })
-            ->whereMonth('tanggal', $bulan)
+            ->whereYear('tanggal', $periode->year)
+            ->whereMonth('tanggal', $periode->month)
             ->orderBy('tanggal', 'asc')
             ->get();
 
         $totalJam = $baps->sum('durasi_jam');
 
-        return view('mahasiswa.bap', compact('baps', 'totalJam'));
+        return view('mahasiswa.bap', compact('baps', 'totalJam', 'periode', 'bulanInput'));
     }
 
     public function store(Request $request)
@@ -61,22 +73,25 @@ class BapController extends Controller
             'status' => 'Menunggu lab',
         ]);
 
-        return back()->with('success', 'BAP berhasil ditambahkan.');
+        $bulanTujuan = Carbon::parse($request->tanggal)->format('Y-m');
+
+        return redirect()
+            ->route('mahasiswa.bap.index', ['bulan' => $bulanTujuan])
+            ->with('success', 'BAP berhasil ditambahkan.');
     }
 
-   public function ajukanRekap()
+    public function ajukanRekap(Request $request)
     {
         $userId = Auth::id();
-        $bulanAngka = 12;
-        $tahun = 2026;
-        $bulanKode = sprintf('%04d-%02d', $tahun, $bulanAngka); // "2026-12"
+        $periode = $this->resolvePeriode($request->input('bulan'));
+        $bulanKode = $periode->format('Y-m'); // contoh: "2026-12"
         $tarifPerJam = 25000;
 
         $baps = Bap::whereHas('application', function ($query) use ($userId) {
                 $query->where('user_id', $userId);
             })
-            ->whereMonth('tanggal', $bulanAngka)
-            ->whereYear('tanggal', $tahun)
+            ->whereYear('tanggal', $periode->year)
+            ->whereMonth('tanggal', $periode->month)
             ->orderBy('tanggal', 'asc')
             ->get();
 
@@ -88,7 +103,7 @@ class BapController extends Controller
                 'bulan' => $bulanKode,
             ],
             [
-                'label_bulan' => 'Des',
+                'label_bulan' => $periode->translatedFormat('M'),
                 'total_jam' => $totalJam,
                 'tarif_per_jam' => $tarifPerJam,
                 'honor' => $totalJam * $tarifPerJam,
@@ -96,6 +111,8 @@ class BapController extends Controller
             ]
         );
 
-        return back()->with('success', 'Rekap bulan ini berhasil diajukan.');
+        return redirect()
+            ->route('mahasiswa.bap.index', ['bulan' => $bulanKode])
+            ->with('success', 'Rekap bulan ' . $periode->translatedFormat('F Y') . ' berhasil diajukan.');
     }
 }
