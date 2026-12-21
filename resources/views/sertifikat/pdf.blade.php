@@ -9,12 +9,12 @@
         body { margin: 0; font-family: 'DejaVu Sans', sans-serif; color: #16213a; }
         .luar  { margin: 30px; border: 3px solid #1d4ed8; padding: 6px; height: 690px; }
         .dalam { border: 1px solid #1d4ed8; height: 688px; text-align: center; }
-        .lab   { margin-top: 62px; font-size: 13pt; letter-spacing: 7px; }
-        .judul { margin-top: 16px; font-size: 32pt; font-weight: bold; }
-        .kecil { margin-top: 30px; font-size: 12pt; }
-        .nama  { margin-top: 10px; font-size: 28pt; font-weight: bold; }
-        .isi   { margin: 20px auto 0; width: 70%; font-size: 13pt; line-height: 1.5; }
-        .bawah { width: 100%; margin-top: 44px; }
+        .lab   { margin-top: 88px; font-size: 13pt; letter-spacing: 7px; }
+        .judul { margin-top: 20px; font-size: 32pt; font-weight: bold; }
+        .kecil { margin-top: 42px; font-size: 12pt; }
+        .nama  { margin-top: 12px; font-size: 28pt; font-weight: bold; }
+        .isi   { margin: 26px auto 0; width: 70%; font-size: 13pt; line-height: 1.5; }
+        .bawah { width: 100%; margin-top: 70px; }
         .bawah td { vertical-align: bottom; }
         .ttd-nama { font-size: 18pt; font-style: italic; }
     </style>
@@ -43,12 +43,7 @@
                     <div style="font-size: 8pt; margin-top: 4px;">Pindai untuk memeriksa keaslian</div>
                 </td>
                 <td style="width: 33%; text-align: center; padding-right: 30px; font-size: 12pt;">
-                    @if ($ttd)
-                        <img src="{{ $ttd }}" style="height: 70px;" alt="Tanda tangan">
-                        <div>{{ $lamaran->lowongan->dosen->name }}</div>
-                    @else
-                        <div class="ttd-nama">{{ $lamaran->lowongan->dosen->name }}</div>
-                    @endif
+                    <div class="ttd-nama">{{ $lamaran->lowongan->dosen->name }}</div>
                     <div>Dosen pengampu</div>
                 </td>
             </tr>

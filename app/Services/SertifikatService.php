@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Application;
-use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Endroid\QrCode\Builder\Builder;
@@ -14,51 +13,56 @@ use Illuminate\Support\Facades\URL;
 use RuntimeException;
 use Throwable;
 
-/**
- * Fitur 4: Sertifikat (langkah 12-14).
- * Memakai kolom yang sudah ada di tabel applications:
- * status, mulai, selesai, nomor_sertifikat, sertifikat_path.
- */
+
 class SertifikatService
 {
+    /** Status lamaran yang boleh ditandai selesai (diisi Fitur 2 saat pendataan). */
+    public const STATUS_SIAP = 'terdata';
+
+    /** Nilai bawaan baps.status sebelum diperiksa staf lab (lihat migration baps). */
+    public const BAP_BELUM_DIPERIKSA = 'Menunggu lab';
+
+    /** Nilai rekaps.status_rekap setelah ditandatangani dosen (lihat migration rekaps). */
+    public const REKAP_SUDAH_TTD = 'Sudah TTD';
+
     private const ROMAWI = [
         1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI',
         7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII',
     ];
 
     /**
-     * Mengembalikan alasan kenapa lamaran belum boleh ditandai selesai,
-     * atau null kalau sudah boleh.
-     *
-     * Asumsi relasi di model Application (dibuat Orang 3 / fondasi):
-     * baps() dan rekaps(). Sesuaikan nama relasinya bila berbeda.
+     * Alasan lamaran ini belum boleh ditandai selesai, atau null kalau sudah boleh.
      */
     public function alasanBelumBisa(Application $a): ?string
     {
         if ($a->status === 'sertifikat') {
             return 'Sertifikat sudah terbit.';
         }
-        if (! in_array($a->status, ['terdata', 'berjalan'], true)) {
-            return 'Status lamaran harus terdata atau berjalan.';
+        if ($a->status !== self::STATUS_SIAP) {
+            return 'Belum terdata sebagai asprak.';
         }
-        // if (! $a->baps()->exists()) {
-        //     return 'Belum ada BAP.';
-        // }
-        // if ($a->baps()->whereNull('diperiksa_at')->exists()) {
-        //     return 'Masih ada BAP yang belum diperiksa.';
-        // }
-        // if (! $a->rekaps()->exists()) {
-        //     return 'Belum ada rekap bulanan.';
-        // }
-        // if ($a->rekaps()->whereNull('signed_at')->exists()) {
-        //     return 'Ada rekap yang belum ditandatangani dosen.';
-        // }
+
+        $bap = fn () => DB::table('baps')->where('application_id', $a->id);
+        if (! $bap()->exists()) {
+            return 'Belum ada BAP.';
+        }
+        if ($bap()->where('status', self::BAP_BELUM_DIPERIKSA)->exists()) {
+            return 'Masih ada BAP yang belum diperiksa.';
+        }
+
+        $rekap = fn () => DB::table('rekaps')->where('user_id', $a->user_id);
+        if (! $rekap()->exists()) {
+            return 'Belum ada rekap bulanan.';
+        }
+        if ($rekap()->where('status_rekap', '!=', self::REKAP_SUDAH_TTD)->exists()) {
+            return 'Ada rekap yang belum ditandatangani dosen.';
+        }
 
         return null;
     }
 
     /**
-     * Tandai selesai, buat nomor, render PDF (dengan QR),
+     * Langkah fitur 4: tandai selesai, buat nomor, render PDF (dengan QR),
      * simpan file, lalu status menjadi "sertifikat". Semua atau tidak sama sekali.
      */
     public function terbitkan(Application $application): Application
@@ -75,13 +79,16 @@ class SertifikatService
                     throw new RuntimeException($alasan);
                 }
 
-                // Langkah 12: selesai. Periode diambil dari BAP kalau belum terisi.
-                $a->mulai ??= $a->baps()->min('tanggal');
-                $a->selesai ??= $a->baps()->max('tanggal');
+                // Periode tugas diambil dari BAP bila belum terisi.
+                $a->mulai ??= DB::table('baps')->where('application_id', $a->id)->min('tanggal');
+                $a->selesai ??= DB::table('baps')->where('application_id', $a->id)->max('tanggal');
                 $a->status = 'selesai';
                 $a->save();
 
-                // Langkah 13: nomor, PDF, QR.
+                // samakan kolom "Tugas" di halaman Honor (Fitur 3): Berjalan -> Selesai.
+                DB::table('rekaps')->where('user_id', $a->user_id)->update(['status_tugas' => 'Selesai']);
+
+                // nomor, PDF, QR.
                 $a->nomor_sertifikat = $this->buatNomor();
                 $path = "sertifikat/sertifikat-{$a->id}.pdf";
                 Storage::disk('local')->put($path, $this->renderPdf($a));
@@ -129,7 +136,6 @@ class SertifikatService
         return Pdf::loadView('sertifikat.pdf', [
             'lamaran' => $a,
             'qr' => $qr,
-            'ttd' => $this->ttdDosen($a->lowongan->dosen),
             'periode' => $this->periodeLengkap($a),
         ])->setPaper('a4', 'landscape')->output();
     }
@@ -142,7 +148,7 @@ class SertifikatService
             .$this->tgl($a->selesai)->translatedFormat('j F Y');
     }
 
-    /** "Des 2026" atau "Nov – Des 2026" untuk tabel mahasiswa. */
+    /** "Des 2026" atau "Nov – Des 2026" untuk tabel. */
     public function periodeSingkat(Application $a): string
     {
         $m = $this->tgl($a->mulai);
@@ -162,23 +168,5 @@ class SertifikatService
     {
         return Carbon::parse($tanggal)->locale('id');
     }
-
-    /** Tanda tangan dosen (users.ttd_path) sebagai data URI, atau null kalau belum ada. */
-    private function ttdDosen(?User $dosen): ?string
-    {
-        if (! $dosen || ! $dosen->ttd_path) {
-            return null;
-        }
-
-        // Disk tempat ttd disimpan ditentukan Orang 2/3; dicek dua-duanya.
-        foreach (['public', 'local'] as $disk) {
-            $storage = Storage::disk($disk);
-            if ($storage->exists($dosen->ttd_path)) {
-                return 'data:'.$storage->mimeType($dosen->ttd_path).';base64,'
-                    .base64_encode($storage->get($dosen->ttd_path));
-            }
-        }
-
-        return null;
-    }
+    
 }

@@ -17,11 +17,9 @@ class SertifikatController extends Controller
     {
     }
 
-    /** Mahasiswa: halaman "Sertifikat saya". */
+    /** Mahasiswa: halaman "Sertifikat saya" (route dijaga role:mahasiswa). */
     public function index(Request $request)
     {
-        abort_unless($request->user()->role === 'mahasiswa', 403);
-
         $daftar = Application::with('lowongan.dosen')
             ->where('user_id', $request->user()->id)
             ->where('status', 'sertifikat')
@@ -33,6 +31,20 @@ class SertifikatController extends Controller
             'terbaru' => $daftar->first(),
             'service' => $this->service,
         ]);
+    }
+
+    /** Staf lab: daftar asprak yang siap atau sudah selesai (route dijaga role:admin_lab). */
+    public function staf()
+    {
+        $daftar = Application::with('user', 'lowongan.dosen')
+            ->whereIn('status', [SertifikatService::STATUS_SIAP, 'sertifikat'])
+            ->orderByRaw("case when status = 'sertifikat' then 1 else 0 end")
+            ->latest('updated_at')
+            ->get();
+
+        $alasan = $daftar->mapWithKeys(fn ($a) => [$a->id => $this->service->alasanBelumBisa($a)]);
+
+        return view('sertifikat.staf', compact('daftar', 'alasan'));
     }
 
     /** Buka PDF di tab baru. */
@@ -59,11 +71,9 @@ class SertifikatController extends Controller
         );
     }
 
-    /** Staf lab: tombol "Tandai selesai" . */
+    /** Staf lab: tombol "Tandai selesai" (langkah 12 + 13). */
     public function tandaiSelesai(Application $application): RedirectResponse
     {
-        abort_unless(auth()->user()->role === 'admin_lab', 403);
-
         try {
             $a = $this->service->terbitkan($application);
         } catch (RuntimeException $e) {

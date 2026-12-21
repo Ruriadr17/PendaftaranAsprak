@@ -8,8 +8,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/sass/app.scss', 'resources/js/app.js'])
+    
 
-    {{-- Gaya komponen halaman BAP, Honor, dan Rekap (Fitur 3) --}}
     <style>
         .card-table {
             background: #fff;
@@ -83,6 +83,10 @@
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('staf.honor.*') ? 'active' : '' }}" href="{{ route('staf.honor.index') }}">Honor</a>
                 </li>
+                
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('staf.sertifikat.*') ? 'active' : '' }}" href="{{ route('staf.sertifikat.index') }}">Sertifikat</a>
+                </li>
             @elseif (auth()->user()->role === 'dosen')
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('dosen.seleksi.*') ? 'active' : '' }}" href="{{ route('dosen.seleksi.index') }}">Seleksi</a>
@@ -100,7 +104,7 @@
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('mahasiswa.bap.*') ? 'active' : '' }}" href="{{ route('mahasiswa.bap.index') }}">BAP</a>
                 </li>
-                {{-- Fitur 4: menu Sertifikat, muncul hanya kalau sudah ada sertifikat --}}
+                
                 @if (auth()->user()->applications()->where('status', 'sertifikat')->exists())
                     <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('sertifikat.*') ? 'active' : '' }}" href="{{ route('sertifikat.index') }}">Sertifikat</a>
@@ -122,7 +126,7 @@
     @if (session('ok'))
         <div class="alert alert-success">{{ session('ok') }}</div>
     @endif
-    {{-- Fitur 4: pesan gagal (misalnya "Tandai selesai" belum memenuhi syarat) --}}
+    
     @if (session('error'))
         <div class="alert alert-danger">{{ session('error') }}</div>
     @endif
