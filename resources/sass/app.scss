@@ -42,3 +42,13 @@ input[type=file].form-control { border: 2px dashed #1d4ed8; background: #fff; }
 .stepper .step.current::before { background: #166534; }
 .stepper .step.current .dot { background: #1d4ed8; color: #fff; }
 .stepper .step.current { color: #16213e; font-weight: 600; }
+
+.btn-primary-custom { background: #1d4ed8; border-color: #1d4ed8; color: #fff; font-weight: 600; }
+.btn-primary-custom:hover { background: #1e40af; border-color: #1e40af; color: #fff; }
+.btn-outline-custom { border: 1px solid #1d4ed8; color: #1d4ed8; background: #fff; font-weight: 600; }
+.btn-outline-custom:hover { background: #1d4ed8; color: #fff; }
+
+.badge-diperiksa { background: #d1fae5; color: #065f46; padding: .25rem .6rem; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+.badge-menunggu  { background: #fef3c7; color: #92400e; padding: .25rem .6rem; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+
+.card-table { background: #fff; border: 1px solid #dde3ee; border-radius: .5rem; padding: .5rem 1rem; }

@@ -1,6 +1,5 @@
 @php $l = $editing ?? null; @endphp
 @csrf
-@if ($l) @method('PUT') @endif
 
 <div class="mb-3">
   <label class="form-label">Matkul</label>
