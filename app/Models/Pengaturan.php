@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Pengaturan extends Model
 {
-    protected $table = 'pengaturans';
+    protected $table = 'settings';
 
     protected $fillable = [
         'key',

@@ -2,60 +2,96 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\RekapHonor;
-use App\Models\Pengaturan;
 use App\Exports\HonorExport;
+use App\Models\Application;
+use App\Models\Bap;
+use App\Models\Pengaturan;
+use App\Models\RekapHonor;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
 
 class HonorStafController extends Controller
 {
-    public function index()
+    private function periode(Request $request): string
     {
-        $tarif = Pengaturan::where('key', 'tarif_per_jam')->value('value') ?? 25000;
-        $rekaps = RekapHonor::with('user')->where('bulan', 'Desember')->get();
+        $kode = $request->input('bulan', now()->format('Y-m'));
 
-        return view('staf.honor', compact('rekaps', 'tarif'));
+        return preg_match('/^\d{4}-\d{2}$/', $kode) ? $kode : now()->format('Y-m');
+    }
+
+    public function index(Request $request)
+    {
+        $bulan = $this->periode($request);
+        $tarif = Pengaturan::where('key', 'tarif_per_jam')->value('value') ?? 25000;
+        [$tahun, $bln] = explode('-', $bulan);
+
+        $rekaps = RekapHonor::with('user')
+            ->where('bulan', $bulan)
+            ->orderBy('user_id')
+            ->get()
+            ->each(function ($r) use ($tahun, $bln) {
+                $r->bap_belum = Bap::whereHas('application', fn ($q) => $q->where('user_id', $r->user_id))
+                    ->whereYear('tanggal', $tahun)
+                    ->whereMonth('tanggal', $bln)
+                    ->where('status', '!=', 'Diperiksa')
+                    ->count();
+            });
+
+        return view('staf.honor', compact('rekaps', 'tarif', 'bulan'));
     }
 
     public function simpanTarif(Request $request)
     {
         $request->validate(['tarif' => 'required|numeric|min:0']);
 
+        // Hanya berlaku untuk rekap BARU. Rekap lama tidak disentuh,
+        // karena tarifnya sudah disalin saat rekap dibuat.
         Pengaturan::updateOrCreate(
             ['key' => 'tarif_per_jam'],
             ['value' => $request->tarif]
         );
 
-        // Hitung ulang honor otomatis (total jam x tarif)
-        $rekaps = RekapHonor::where('bulan', 'Desember')->get();
-        foreach ($rekaps as $rekap) {
-            $rekap->update([
-                'tarif_per_jam' => $request->tarif,
-                'total_honor' => $rekap->total_jam * $request->tarif,
-            ]);
-        }
-
-        return back()->with('success', 'Tarif per jam berhasil diperbarui.');
+        return back()->with('success', 'Tarif per jam diperbarui. Berlaku untuk rekap yang diajukan setelah ini.');
     }
 
     public function cetakPdf($id)
     {
         $rekap = RekapHonor::with('user')->findOrFail($id);
         $pdf = Pdf::loadView('staf.pdf_rekap', compact('rekap'));
+
         return $pdf->download("Rekap_BAP_{$rekap->user->name}_{$rekap->bulan}.pdf");
     }
 
     public function exportExcel()
     {
-        return Excel::download(new HonorExport, 'daftar_honor_desember.xlsx');
+        return Excel::download(new HonorExport, 'daftar_honor.xlsx');
     }
 
     public function tandaiSelesai($id)
     {
         $rekap = RekapHonor::findOrFail($id);
+
+        abort_unless($rekap->status_rekap === 'Sudah TTD', 403, 'Rekap belum ditandatangani dosen.');
+
         $rekap->update(['status_tugas' => 'Selesai']);
-        return back()->with('success', 'Tugas selesai, sertifikat diterbitkan otomatis.');
+
+        // Lamaran naik ke "selesai", dan tanggal mulai/selesai diisi dari BAP
+        // pertama dan terakhir (dipakai sertifikat).
+        $applications = Application::where('user_id', $rekap->user_id)
+            ->whereIn('status', ['diterima', 'terdata', 'berjalan'])
+            ->get();
+
+        foreach ($applications as $app) {
+            $bap = Bap::where('application_id', $app->id);
+
+            $app->update([
+                'status'  => 'selesai',
+                'mulai'   => $app->mulai ?? $bap->min('tanggal'),
+                'selesai' => $app->selesai ?? $bap->max('tanggal'),
+            ]);
+        }
+
+        return back()->with('success', 'Tugas ditandai selesai.');
     }
 }

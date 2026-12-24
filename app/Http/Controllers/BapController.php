@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Application;
 use App\Models\Bap;
+use App\Models\Pengaturan;
 use App\Models\RekapHonor;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -19,6 +20,18 @@ class BapController extends Controller
         } catch (\Throwable) {
             return now()->startOfMonth()->locale('id');
         }
+    }
+
+    /**
+     * Lamaran asprak yang sedang aktif: sudah mengisi pendataan (terdata)
+     * atau sudah berjalan. Status lain tidak boleh membuat BAP.
+     */
+    private function applicationAktif(): ?Application
+    {
+        return Application::where('user_id', Auth::id())
+            ->whereIn('status', ['terdata', 'berjalan'])
+            ->latest('id')
+            ->first();
     }
 
     public function index(Request $request)
@@ -49,19 +62,17 @@ class BapController extends Controller
             'materi' => 'required|string|max:255',
         ]);
 
-        $userId = Auth::id();
-
-        $application = Application::where('user_id', $userId)
-            ->latest('id')
-            ->first();
+        $application = $this->applicationAktif();
 
         if (! $application) {
-            return back()->withErrors(['tanggal' => 'Data lamaran/asprak belum ditemukan.']);
+            return back()->withErrors([
+                'tanggal' => 'Lengkapi form pendataan di halaman Status dulu sebelum mengisi BAP.',
+            ]);
         }
 
         $mulai = Carbon::parse($request->jam_mulai);
         $selesai = Carbon::parse($request->jam_selesai);
-        $durasi = $selesai->diffInHours($mulai);
+        $durasi = $mulai->diffInMinutes($selesai) / 60;
 
         Bap::create([
             'application_id' => $application->id,
@@ -72,6 +83,10 @@ class BapController extends Controller
             'durasi_jam' => $durasi,
             'status' => 'Menunggu lab',
         ]);
+
+        if ($application->status === 'terdata') {
+            $application->update(['status' => 'berjalan']);
+        }
 
         $bulanTujuan = Carbon::parse($request->tanggal)->format('Y-m');
 
@@ -84,8 +99,11 @@ class BapController extends Controller
     {
         $userId = Auth::id();
         $periode = $this->resolvePeriode($request->input('bulan'));
-        $bulanKode = $periode->format('Y-m'); // contoh: "2026-12"
-        $tarifPerJam = 25000;
+        $bulanKode = $periode->format('Y-m');
+
+        // Tarif dibaca dari pengaturan lalu disalin ke rekap,
+        // jadi rekap lama tidak berubah kalau tarif naik.
+        $tarifPerJam = (int) (Pengaturan::where('key', 'tarif_per_jam')->value('value') ?? 25000);
 
         $baps = Bap::whereHas('application', function ($query) use ($userId) {
                 $query->where('user_id', $userId);

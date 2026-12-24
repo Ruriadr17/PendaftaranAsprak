@@ -13,16 +13,15 @@ use Illuminate\Support\Facades\URL;
 use RuntimeException;
 use Throwable;
 
-
 class SertifikatService
 {
-    /** Status lamaran yang boleh ditandai selesai (diisi Fitur 2 saat pendataan). */
-    public const STATUS_SIAP = 'terdata';
+    /** Status lamaran yang siap diterbitkan sertifikatnya (diset lewat "Tandai selesai" di halaman Honor). */
+    public const STATUS_SIAP = 'selesai';
 
-    /** Nilai bawaan baps.status sebelum diperiksa staf lab (lihat migration baps). */
+    /** Nilai bawaan baps.status sebelum diperiksa (otomatis jadi "Diperiksa" saat dosen TTD rekap). */
     public const BAP_BELUM_DIPERIKSA = 'Menunggu lab';
 
-    /** Nilai rekaps.status_rekap setelah ditandatangani dosen (lihat migration rekaps). */
+    /** Nilai rekaps.status_rekap setelah ditandatangani dosen. */
     public const REKAP_SUDAH_TTD = 'Sudah TTD';
 
     private const ROMAWI = [
@@ -31,7 +30,7 @@ class SertifikatService
     ];
 
     /**
-     * Alasan lamaran ini belum boleh ditandai selesai, atau null kalau sudah boleh.
+     * Alasan sertifikat ini belum bisa diterbitkan, atau null kalau sudah boleh.
      */
     public function alasanBelumBisa(Application $a): ?string
     {
@@ -39,7 +38,7 @@ class SertifikatService
             return 'Sertifikat sudah terbit.';
         }
         if ($a->status !== self::STATUS_SIAP) {
-            return 'Belum terdata sebagai asprak.';
+            return 'Tugas belum ditandai selesai di halaman Honor.';
         }
 
         $bap = fn () => DB::table('baps')->where('application_id', $a->id);
@@ -62,8 +61,8 @@ class SertifikatService
     }
 
     /**
-     * Langkah fitur 4: tandai selesai, buat nomor, render PDF (dengan QR),
-     * simpan file, lalu status menjadi "sertifikat". Semua atau tidak sama sekali.
+     * Buat nomor, render PDF (dengan QR), simpan file, lalu status menjadi "sertifikat".
+     * Semua atau tidak sama sekali.
      */
     public function terbitkan(Application $application): Application
     {
@@ -82,13 +81,12 @@ class SertifikatService
                 // Periode tugas diambil dari BAP bila belum terisi.
                 $a->mulai ??= DB::table('baps')->where('application_id', $a->id)->min('tanggal');
                 $a->selesai ??= DB::table('baps')->where('application_id', $a->id)->max('tanggal');
-                $a->status = 'selesai';
                 $a->save();
 
-                // samakan kolom "Tugas" di halaman Honor (Fitur 3): Berjalan -> Selesai.
+                // Samakan kolom "Tugas" di halaman Honor.
                 DB::table('rekaps')->where('user_id', $a->user_id)->update(['status_tugas' => 'Selesai']);
 
-                // nomor, PDF, QR.
+                // Nomor, PDF, QR.
                 $a->nomor_sertifikat = $this->buatNomor();
                 $path = "sertifikat/sertifikat-{$a->id}.pdf";
                 Storage::disk('local')->put($path, $this->renderPdf($a));
@@ -168,5 +166,4 @@ class SertifikatService
     {
         return Carbon::parse($tanggal)->locale('id');
     }
-    
 }

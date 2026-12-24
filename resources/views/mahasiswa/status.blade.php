@@ -32,8 +32,48 @@
           <a href="{{ route('mahasiswa.lowongan') }}" class="btn btn-primary btn-sm">Lihat lowongan lain</a>
           @break
 
+        @case('diterima')
+        @case('terdata')
+          <p class="mb-3">Selamat, Anda diterima jadi asprak {{ $a->lowongan->matkul }}.</p>
+
+          @if ($a->lowongan->wa_asprak_link)
+            <a href="{{ $a->lowongan->wa_asprak_link }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm mb-3">Buka grup asprak</a>
+          @endif
+
+          <form method="POST" action="{{ route('mahasiswa.pendataan.store', $a) }}" class="border-top pt-3">
+            @csrf
+            <strong class="d-block mb-2">Form pendataan asprak</strong>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label">Nama lengkap</label>
+                <input class="form-control" value="{{ auth()->user()->name }}" readonly>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">NIM</label>
+                <input class="form-control" value="{{ auth()->user()->nim_nip }}" readonly>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">No. HP</label>
+                <input name="no_hp" value="{{ old('no_hp', $a->no_hp) }}" class="form-control @error('no_hp') is-invalid @enderror" required>
+                @error('no_hp')<div class="invalid-feedback">{{ $message }}</div>@enderror
+              </div>
+              <div class="col-12">
+                <label class="form-label">No. rekening (honor)</label>
+                <input name="no_rekening" value="{{ old('no_rekening', $a->no_rekening) }}" class="form-control @error('no_rekening') is-invalid @enderror" required>
+                @error('no_rekening')<div class="invalid-feedback">{{ $message }}</div>@enderror
+              </div>
+            </div>
+            <div class="mt-3 d-flex align-items-center gap-2">
+              <button class="btn btn-primary">Simpan data</button>
+              @if ($a->status === 'terdata')
+                <span class="text-success">Data sudah tersimpan.</span>
+              @endif
+            </div>
+          </form>
+          @break
+
         @default
-          <p class="mb-0">Selamat, Anda diterima jadi asprak {{ $a->lowongan->matkul }}.</p>
+          <p class="mb-0">Status: {{ $a->status_label }}.</p>
       @endswitch
 
       @if (in_array($a->status, ['diajukan', 'revisi', 'diteruskan']))
